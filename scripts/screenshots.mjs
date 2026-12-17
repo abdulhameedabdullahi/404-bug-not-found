@@ -11,7 +11,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-const [url = 'http://localhost:5173/', outDir = 'docs/screenshots', ...only] = process.argv.slice(2);
+const [url = 'http://localhost:5173/?mode=duel', outDir = 'docs/screenshots', ...only] = process.argv.slice(2);
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PORT = 9333;
 const W = 1920;

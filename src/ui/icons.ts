@@ -64,3 +64,21 @@ export function drawCross(g: G, cx: number, cy: number, size: number, color: num
   g.lineBetween(cx - h, cy - h, cx + h, cy + h);
   g.lineBetween(cx - h, cy + h, cx + h, cy - h);
 }
+
+/** Gamepad: rounded body with grips, a D-pad cross and two face buttons. `w` is the width. */
+export function drawGamepad(g: G, cx: number, cy: number, w: number, color: number, lineWidth: number): void {
+  const h = w * 0.6;
+  g.lineStyle(lineWidth, color, 1).strokeRoundedRect(cx - w / 2, cy - h / 2, w, h, h * 0.45);
+  // D-pad.
+  const dx = cx - w * 0.24;
+  const arm = w * 0.09;
+  const t = Math.max(2, lineWidth * 0.9);
+  g.fillStyle(color, 1);
+  g.fillRect(dx - arm, cy - t / 2, arm * 2, t);
+  g.fillRect(dx - t / 2, cy - arm, t, arm * 2);
+  // Face buttons.
+  const bx = cx + w * 0.22;
+  const r = w * 0.055;
+  g.fillCircle(bx + w * 0.06, cy - h * 0.1, r);
+  g.fillCircle(bx - w * 0.06, cy + h * 0.12, r);
+}

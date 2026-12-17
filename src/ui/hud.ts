@@ -18,17 +18,63 @@ export interface HudView {
   readonly strikesLeft: number;
   readonly strikesTotal: number;
   readonly hintsLeft: number;
+  readonly decoysLeft: number;
+}
+
+/** The round timer: a ring that drains clockwise and a number that pulses in the last seconds. */
+export class TimerRing {
+  private readonly g: Phaser.GameObjects.Graphics;
+  private readonly text: Phaser.GameObjects.Text;
+  private lastSeconds = -1;
+
+  constructor(
+    private readonly scene: Phaser.Scene,
+    private readonly x: number,
+    private readonly y: number,
+    depth: number,
+  ) {
+    this.g = scene.add.graphics().setDepth(depth);
+    this.text = scene.add
+      .text(x, y, '', textStyle(THEME.font.extraBold, THEME.size.timer, PALETTE.code))
+      .setOrigin(0.5)
+      .setDepth(depth + 1);
+  }
+
+  update(secondsLeft: number, timeFraction: number, live: boolean): void {
+    const T = H.timer;
+    const g = this.g.clear();
+    const danger = live && secondsLeft <= T.dangerSeconds;
+    const color = danger ? PALETTE.danger : PALETTE.code;
+    g.lineStyle(T.ringWidth, color, T.trackAlpha).strokeCircle(this.x, this.y, T.ringRadius);
+    if (timeFraction > 0) {
+      const start = -Math.PI / 2;
+      g.lineStyle(T.ringWidth, danger ? PALETTE.danger : PALETTE.accent, 1);
+      g.beginPath();
+      g.arc(this.x, this.y, T.ringRadius, start, start + timeFraction * Math.PI * 2, false);
+      g.strokePath();
+    }
+    if (secondsLeft !== this.lastSeconds) {
+      this.lastSeconds = secondsLeft;
+      this.text.setText(String(secondsLeft)).setColor(hex(color));
+      if (danger) {
+        // A size pulse each second, so the warning doesn't rely on colour.
+        this.scene.tweens.killTweensOf(this.text);
+        this.text.setScale(T.pulseScale);
+        this.scene.tweens.add({ targets: this.text, scale: 1, duration: T.pulseMs, ease: T.pulseEase });
+      }
+    }
+  }
 }
 
 export class Hud {
   private readonly dynamic: Phaser.GameObjects.Graphics;
-  private readonly timerText: Phaser.GameObjects.Text;
+  private readonly timer: TimerRing;
   private readonly hintText: Phaser.GameObjects.Text;
+  private readonly decoyText: Phaser.GameObjects.Text;
   private readonly strikesRight: number;
   private readonly hintIconX: number;
-  private lastSeconds = -1;
 
-  constructor(private readonly scene: Phaser.Scene) {
+  constructor(scene: Phaser.Scene) {
     const cy = H.height / 2;
     const depth = THEME.depth.hud;
     const g = scene.add.graphics().setDepth(depth);
@@ -47,7 +93,11 @@ export class Hud {
     let x = H.edgePad + H.keyboardWidth / 2;
     drawKeyboard(g, x, cy, H.keyboardWidth, PALETTE.hider, H.iconLineWidth);
     x += H.keyboardWidth / 2 + H.iconGap;
-    label(x, 'HIDER', PALETTE.hider, 0);
+    const hider = label(x, 'HIDER', PALETTE.hider, 0);
+    this.decoyText = scene.add
+      .text(x + hider.width + H.decoyGap, cy, '', textStyle(THEME.font.bold, THEME.size.hudCount, PALETTE.hider))
+      .setOrigin(0, 0.5)
+      .setDepth(depth);
 
     // Right: hint ×n   ● ● ● ● ●   HUNTER [mouse]
     const mouseW = H.mouseHeight * MOUSE_ASPECT;
@@ -66,40 +116,14 @@ export class Hud {
       .setDepth(depth);
     this.hintIconX = hintRight;
 
-    // Centre timer.
-    this.timerText = scene.add
-      .text(W / 2, cy, '', textStyle(THEME.font.extraBold, THEME.size.timer, PALETTE.code))
-      .setOrigin(0.5)
-      .setDepth(depth + 1);
+    this.timer = new TimerRing(scene, W / 2, cy, depth);
     this.dynamic = scene.add.graphics().setDepth(depth);
   }
 
   update(v: HudView): void {
     const g = this.dynamic.clear();
     const cy = H.height / 2;
-    const T = H.timer;
-
-    // Timer ring drains clockwise from 12 o'clock.
-    const danger = v.live && v.secondsLeft <= T.dangerSeconds;
-    const color = danger ? PALETTE.danger : PALETTE.code;
-    g.lineStyle(T.ringWidth, color, T.trackAlpha).strokeCircle(W / 2, cy, T.ringRadius);
-    if (v.timeFraction > 0) {
-      const start = -Math.PI / 2;
-      g.lineStyle(T.ringWidth, danger ? PALETTE.danger : PALETTE.accent, 1);
-      g.beginPath();
-      g.arc(W / 2, cy, T.ringRadius, start, start + v.timeFraction * Math.PI * 2, false);
-      g.strokePath();
-    }
-    if (v.secondsLeft !== this.lastSeconds) {
-      this.lastSeconds = v.secondsLeft;
-      this.timerText.setText(String(v.secondsLeft)).setColor(hex(color));
-      if (danger) {
-        // A size pulse each second, so the warning doesn't rely on colour.
-        this.scene.tweens.killTweensOf(this.timerText);
-        this.timerText.setScale(T.pulseScale);
-        this.scene.tweens.add({ targets: this.timerText, scale: 1, duration: T.pulseMs, ease: T.pulseEase });
-      }
-    }
+    this.timer.update(v.secondsLeft, v.timeFraction, v.live);
 
     // Strikes: filled = left, hollow = used.
     const dot = H.strikeDot;
@@ -108,6 +132,9 @@ export class Hud {
       if (i < v.strikesLeft) g.fillStyle(PALETTE.hunter, 1).fillCircle(x, cy, dot.radius);
       else g.lineStyle(dot.hollowLineWidth, PALETTE.uiMuted, 1).strokeCircle(x, cy, dot.radius - dot.hollowLineWidth / 2);
     }
+
+    // Decoys left (Space + direction), dimmed when used up.
+    this.decoyText.setText(`DECOY ×${v.decoysLeft}`).setColor(hex(v.decoysLeft > 0 ? PALETTE.hider : PALETTE.uiMuted));
 
     // Hint: magnifier + count, dimmed when used up.
     const hintColor = v.hintsLeft > 0 ? PALETTE.warning : PALETTE.uiMuted;

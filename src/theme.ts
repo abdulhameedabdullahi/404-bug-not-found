@@ -27,6 +27,9 @@ export const PALETTE = {
   accent: 0x3ec6ff,
   hunter: 0x3ec6ff,
   hider: 0xff3dcb,
+  /** Versus player colours: blue / orange is a colour-blind-safe pair, and neither is the flicker magenta. */
+  p1: 0x3ec6ff,
+  p2: 0xff9b3d,
   success: 0x3be38a,
   danger: 0xff4d5e,
   warning: 0xffc23d,
@@ -124,6 +127,8 @@ export const THEME = {
     keyboardWidth: 70,
     mouseHeight: 56,
     hintIconSize: 38,
+    /** Duel: decoys left, shown after the hider label. */
+    decoyGap: 28,
     strikeDot: { radius: 13, gap: 14, hollowLineWidth: 3 },
     timer: {
       ringRadius: 54,
@@ -216,6 +221,15 @@ export const THEME = {
       tickSize: 44,
       tickLineWidth: 9,
     },
+    /** Anti-camping "stale code" pulse on a bug that stands still too long. */
+    stale: {
+      pulseHz: 1.2,
+      alphaMin: 0.2,
+      alphaMax: 0.7,
+      /** Cell fill alpha as a fraction of the outline alpha. */
+      fillRatio: 0.35,
+      lineWidth: 3,
+    },
     hint: {
       sweepMs: 180,
       fadeMs: 250,
@@ -230,6 +244,78 @@ export const THEME = {
       ringLineWidth: 5,
       ringDashes: 18,
       ringDuty: 0.5,
+    },
+  },
+
+  /** Start screen (temporary until M3's attract mode and mode select). */
+  menu: {
+    titleY: 260,
+    titleSize: 120,
+    taglineY: 360,
+    taglineSize: 32,
+    optionY: 560,
+    optionGap: 120,
+    optionWidth: 1100,
+    optionHeight: 96,
+    optionRadius: 14,
+    optionLineWidth: 3,
+    keySize: 56,
+    labelSize: 46,
+    detailSize: 26,
+    padX: 36,
+    footerY: 960,
+    footerSize: 24,
+  },
+
+  /** Versus: two 20 x 12 boards side by side at 1920 x 1080. */
+  versus: {
+    /** Outer edge to the first gutter. */
+    edgePad: 30,
+    gutterWidth: 80,
+    cellW: 40,
+    cellH: 52,
+    boardY: 228,
+    codeSize: 44,
+    lineNumberSize: 24,
+    flickerSize: 50,
+    /** Centre divider between the boards. */
+    dividerWidth: 4,
+    dividerAlpha: 0.6,
+    /** Each board's owner colour, as a thin frame and a tinted gutter edge. */
+    frameWidth: 3,
+    frameAlpha: 0.9,
+    framePad: 10,
+    /** Bottom legend: the controls each player is using. */
+    legendY: 928,
+    legendSize: 22,
+    /** "P1 hides here · hunted by P2" caption under each board. */
+    captionY: 898,
+    captionSize: 26,
+    hud: {
+      edgePad: 40,
+      nameSize: 44,
+      winPip: { radius: 12, gap: 12, lineWidth: 3 },
+      strikeDot: { radius: 10, gap: 10, hollowLineWidth: 3 },
+      countSize: 28,
+      iconSize: 44,
+      rowGap: 34,
+      roundLabelSize: 26,
+      /** Under the bar, in the gap between the boards. */
+      roundLabelY: 158,
+    },
+    banner: {
+      bandHeight: 260,
+      headlineSize: 110,
+      sublineSize: 40,
+      drawHeadlineSize: 150,
+      promptSize: 30,
+      headlineY: -40,
+      sublineY: 60,
+      /** Absolute y of the "next round" prompt, below the legend row. */
+      promptY: 1030,
+      /** "404" on the loser's board. */
+      glitchSize: 220,
+      glitchAlpha: 0.92,
     },
   },
 

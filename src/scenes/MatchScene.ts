@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { createBoard, type Board } from '../core/board';
 import { createRound, makeRoundRules, stepRound, ticksLeft, type RoundRules, type RoundState } from '../core/round';
-import type { Direction } from '../core/types';
+import { IDLE_CONTROL, reduceActions, type ControlState } from '../input/actions';
+import { InputManager } from '../input/manager';
 import { THEME } from '../theme';
 import { Banner } from '../ui/banner';
 import { BoardView } from '../ui/boardView';
@@ -14,17 +15,11 @@ const D = CONFIG.display;
 const MS_PER_TICK = 1000 / CONFIG.sim.ticksPerSecond;
 const PLAY_AGAIN = 'Press Enter to play again';
 
-const DIR_KEYS: ReadonlyArray<[string, Direction]> = [
-  [CONFIG.keys.up, 'up'],
-  [CONFIG.keys.down, 'down'],
-  [CONFIG.keys.left, 'left'],
-  [CONFIG.keys.right, 'right'],
-];
-
 /**
- * M1 prototype: a single round. Phaser only draws the core state and reads
- * input; all rules run in src/core on a fixed 60 Hz tick. Visual effects
- * react to state changes and never feed back into the simulation.
+ * Duel (M1 prototype): a single round. Phaser only draws the core state; all
+ * rules run in src/core on a fixed 60 Hz tick, fed by actions from src/input
+ * (hider = keyboard, hunter = mouse). Visual effects react to state changes
+ * and never feed back into the simulation.
  */
 export class MatchScene extends Phaser.Scene {
   private rules!: RoundRules;
@@ -32,12 +27,10 @@ export class MatchScene extends Phaser.Scene {
   private state!: RoundState;
   private accumulator = 0;
 
-  // Input
-  private heldDirs: Direction[] = [];
-  private pressLatched = false;
-  private hintLatched = false;
-  private onKeyDown = (e: KeyboardEvent) => this.handleKey(e, true);
-  private onKeyUp = (e: KeyboardEvent) => this.handleKey(e, false);
+  // Input: player 0 = hider, player 1 = hunter.
+  private controls!: InputManager;
+  private hider: ControlState = IDLE_CONTROL;
+  private hunter: ControlState = IDLE_CONTROL;
 
   // Views
   private boardView!: BoardView;
@@ -54,9 +47,8 @@ export class MatchScene extends Phaser.Scene {
   create(): void {
     this.rules = makeRoundRules();
     this.board = createBoard(CONFIG.board.cols, CONFIG.board.rows);
-    this.heldDirs = [];
-    this.pressLatched = false;
-    this.hintLatched = false;
+    this.hider = IDLE_CONTROL;
+    this.hunter = IDLE_CONTROL;
     this.accumulator = 0;
     this.seenStrikes = 0;
     this.hitRevealAt = 0;
@@ -66,54 +58,52 @@ export class MatchScene extends Phaser.Scene {
     this.hud = new Hud(this);
     this.banner = new Banner(this);
 
-    window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('keyup', this.onKeyUp);
-    window.addEventListener('blur', this.clearHeld);
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
-      window.removeEventListener('keydown', this.onKeyDown);
-      window.removeEventListener('keyup', this.onKeyUp);
-      window.removeEventListener('blur', this.clearHeld);
-    });
+    this.controls = new InputManager(this, 'duel');
 
     // The crosshair replaces the system cursor.
     this.input.setDefaultCursor('none');
-    this.input.mouse?.disableContextMenu();
-    this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
-      if (p.leftButtonDown()) this.pressLatched = true;
-      if (p.rightButtonDown()) this.hintLatched = true;
-    });
 
     this.state = createRound(Math.floor(Math.random() * 0x7fffffff), this.rules);
   }
 
   update(time: number, delta: number): void {
+    const frame = this.controls.poll();
+    if (frame.menu.back) {
+      this.scene.start('ModeSelect');
+      return;
+    }
+    if (frame.menu.confirm && this.state.phase === 'over' && this.banner.visible) {
+      this.banner.hide(() => this.scene.restart());
+    }
+
     this.accumulator = Math.min(this.accumulator + delta, MS_PER_TICK * D.maxTicksPerFrame);
-    const p = this.input.activePointer;
+    // This frame's actions go to the first tick; later ticks keep what is held.
+    let hiderActions = frame.players[0];
+    let hunterActions = frame.players[1];
     while (this.accumulator >= MS_PER_TICK) {
       this.accumulator -= MS_PER_TICK;
+      const [h, hider] = reduceActions(this.hider, hiderActions);
+      const [k, hunter] = reduceActions(this.hunter, hunterActions);
+      this.hider = hider;
+      this.hunter = hunter;
+      hiderActions = [];
+      hunterActions = [];
       const prev = this.state;
       this.state = stepRound(
         this.state,
-        {
-          hiderDir: this.heldDirs[this.heldDirs.length - 1] ?? null,
-          aim: pointToCell(p.worldX, p.worldY),
-          pressed: p.leftButtonDown() || this.pressLatched,
-          hint: this.hintLatched,
-          decoyDir: null,
-        },
+        { hiderDir: h.move, decoyDir: h.decoy, aim: this.aim(), pressed: k.charging, hint: k.hint },
         this.rules,
       );
-      this.pressLatched = false;
-      this.hintLatched = false;
       this.react(prev, this.state, time);
     }
 
     const s = this.state;
-    const aim = pointToCell(p.worldX, p.worldY);
+    const p = this.pointer();
+    const aim = this.aim();
     const left = ticksLeft(s, this.rules);
     this.boardView.setActiveRow(s.phase === 'live' ? aim.row : null);
     this.boardView.update(time);
-    this.effects.draw(s, { time, delta, pointer: { x: p.worldX, y: p.worldY }, aim, hitRevealAt: this.hitRevealAt });
+    this.effects.draw(s, { time, delta, pointer: p, aim, hitRevealAt: this.hitRevealAt });
     this.hud.update({
       secondsLeft: Math.ceil(left / CONFIG.sim.ticksPerSecond),
       timeFraction: left / this.rules.liveTicks,
@@ -121,6 +111,7 @@ export class MatchScene extends Phaser.Scene {
       strikesLeft: s.strikesLeft,
       strikesTotal: this.rules.strikesPerRound,
       hintsLeft: s.hintsLeft,
+      decoysLeft: s.decoysLeft,
     });
     this.banner.update(time);
   }
@@ -149,26 +140,14 @@ export class MatchScene extends Phaser.Scene {
     }
   }
 
-  // ---- input -------------------------------------------------------------
-
-  private handleKey(e: KeyboardEvent, down: boolean): void {
-    const dir = DIR_KEYS.find(([code]) => code === e.code)?.[1];
-    if (dir) {
-      this.heldDirs = this.heldDirs.filter((d) => d !== dir);
-      if (down) this.heldDirs.push(dir);
-      e.preventDefault();
-      return;
-    }
-    if (!down) return;
-    if (e.code === CONFIG.keys.decoy) e.preventDefault();
-    if (e.code === CONFIG.keys.back) {
-      this.scene.restart();
-    } else if (e.code === CONFIG.keys.confirm && this.state.phase === 'over' && this.banner.visible) {
-      this.banner.hide(() => this.scene.restart());
-    }
+  /** The hunter's pointer, in game pixels. */
+  private pointer(): { x: number; y: number } {
+    // Until the first pointer action arrives, aim at the board centre.
+    return this.hunter.pointer ?? cellCenter({ col: Math.floor(CONFIG.board.cols / 2), row: Math.floor(CONFIG.board.rows / 2) });
   }
 
-  private clearHeld = (): void => {
-    this.heldDirs = [];
-  };
+  private aim() {
+    const p = this.pointer();
+    return pointToCell(p.x, p.y);
+  }
 }
