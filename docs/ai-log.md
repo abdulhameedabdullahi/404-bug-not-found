@@ -28,3 +28,7 @@ Notable prompts, results and fixes while building with Claude Code. Becomes `AI_
 
 **Notes / what to watch**
 - _Fill in after the playtest._
+
+## 2026-12-17 — Move to WebStorm
+
+Dec 17 – Project moved into JetBrains WebStorm. M1 was built with Claude Code before the move; from M2 onward the project is built with JetBrains' AI coding agent Junie inside WebStorm.
