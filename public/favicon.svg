@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- 404: Bug Not Found. Colours match PALETTE in src/theme.ts:
+       bg #0F1626, hunter #3EC6FF, hider #FF3DCB, glitchCyan #00E5FF, glitchRed #FF2A3D. -->
+  <rect width="64" height="64" rx="14" fill="#0F1626"/>
+  <!-- The hunter's breakpoint ring -->
+  <circle cx="32" cy="32" r="21" fill="#3EC6FF" fill-opacity="0.14" stroke="#3EC6FF" stroke-width="5"/>
+  <!-- The bug: a glitching cell with an RGB split -->
+  <rect x="21.5" y="21" width="17" height="22" rx="2" fill="#00E5FF"/>
+  <rect x="25.5" y="21" width="17" height="22" rx="2" fill="#FF2A3D"/>
+  <rect x="23.5" y="21" width="17" height="22" rx="2" fill="#FF3DCB"/>
+</svg>
