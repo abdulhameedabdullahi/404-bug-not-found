@@ -24,7 +24,3 @@ export function pointToCell(x: number, y: number): Cell {
     CONFIG.board.rows,
   );
 }
-
-export function hex(color: number): string {
-  return '#' + color.toString(16).padStart(6, '0');
-}

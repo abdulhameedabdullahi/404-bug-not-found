@@ -7,7 +7,8 @@ TypeScript, Phaser 3, Vite, Vitest. No backend. localStorage only.
 
 ## Rules for this codebase
 - All game rules live in src/core as pure TypeScript with no Phaser imports.
-- Every tunable number lives in src/config.ts. Never hard-code timings, radii or scores elsewhere.
+- Every tunable gameplay number lives in src/config.ts. Never hard-code timings, radii or scores elsewhere.
+- Every visual value (colours, fonts, sizes, effect durations, easing) lives in src/theme.ts. No magic numbers in scenes.
 - Fixed 60-tick loop and seeded RNG; replays must be deterministic.
 - Write or update Vitest tests for any change in src/core, and run `npm test` before finishing.
 - No gameplay information may depend on sound.

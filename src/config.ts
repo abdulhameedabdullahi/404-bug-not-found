@@ -1,7 +1,8 @@
 /**
- * Every tunable number in the game. Starting values come from docs/PRD.md;
+ * Every tunable gameplay number. Starting values come from docs/PRD.md;
  * tune them here after playtests. Nothing else in the codebase may hard-code
- * timings, radii, scores or keys.
+ * timings, radii, scores or keys. Visual values (colours, fonts, effect
+ * timings) live in src/theme.ts.
  *
  * Durations are in milliseconds for readability; core logic converts them to
  * ticks with `msToTicks` so the simulation stays on the fixed 60 Hz loop.
@@ -19,9 +20,6 @@ export const CONFIG = {
     cellHeight: 72, // was 36
     boardX: 199,
     boardY: 160,
-    gutterWidth: 110,
-    codeFontSize: 80, // was 40
-    hudHeight: 130,
     /** Max simulation ticks run per rendered frame, so a stall can't spiral. */
     maxTicksPerFrame: 5,
   },
@@ -116,28 +114,6 @@ export const CONFIG = {
     /** Staff combos: Ctrl+Shift+<key>. */
     staffRecordGhost: 'KeyR',
     staffResetLeaderboards: 'KeyL',
-  },
-
-  colors: {
-    background: 0x0d1117,
-    gutter: 0x161b22,
-    lineNumber: 0x6e7681,
-    text: 0xe6edf3,
-    /** Sky-blue accent: a nod to the brand without using its logo. */
-    accent: 0x4fc3f7,
-    hit: 0x3fb950,
-    miss: 0xf85149,
-    stale: 0xd29922,
-    hintBand: 0xffd54f,
-    hintBandAlpha: 0.22,
-    glitchBackground: 0x1565c0, // was 0x0b3a52 (brighter for distance viewing)
-    syntax: {
-      plain: 0xe6edf3,
-      keyword: 0xff7b72,
-      string: 0xa5d6ff,
-      number: 0x79c0ff,
-      comment: 0x8b949e,
-    },
   },
 } as const;
 

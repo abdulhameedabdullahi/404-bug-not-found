@@ -12,14 +12,23 @@ import {
   type RoundState,
 } from '../core/round';
 import type { Cell, Direction } from '../core/types';
-import { cellCenter, cellTopLeft, hex, pointToCell } from '../ui/layout';
-import { tokenizeLine } from '../ui/syntax';
+import { PALETTE, THEME, hex } from '../theme';
+import { BoardView } from '../ui/boardView';
+import { cellCenter, cellTopLeft, pointToCell } from '../ui/layout';
 
 const D = CONFIG.display;
-const C = CONFIG.colors;
-const FONT = 'Consolas, "Cascadia Mono", Menlo, "DejaVu Sans Mono", monospace';
+const C = {
+  text: PALETTE.code,
+  accent: PALETTE.accent,
+  hit: PALETTE.success,
+  miss: PALETTE.danger,
+  hintBand: PALETTE.warning,
+  hintBandAlpha: THEME.fx.hint.fillAlpha,
+  glitchBackground: PALETTE.hider,
+};
+const FONT = THEME.font.family;
 const MS_PER_TICK = 1000 / CONFIG.sim.ticksPerSecond;
-const FLICKER_POOL = 24;
+const FLICKER_POOL = THEME.fx.flicker.pool;
 
 const DIR_KEYS: ReadonlyArray<[string, Direction]> = [
   [CONFIG.keys.up, 'up'],
@@ -36,6 +45,7 @@ export class MatchScene extends Phaser.Scene {
   private rules!: RoundRules;
   private board!: Board;
   private state!: RoundState;
+  private boardView!: BoardView;
   private accumulator = 0;
 
   // Input
@@ -65,11 +75,11 @@ export class MatchScene extends Phaser.Scene {
     this.hintLatched = false;
     this.accumulator = 0;
 
-    this.drawEditor();
+    this.boardView = new BoardView(this, this.board);
     this.fx = this.add.graphics();
     this.flickerTexts = Array.from({ length: FLICKER_POOL }, () =>
       this.add
-        .text(0, 0, '', { fontFamily: FONT, fontSize: `${D.codeFontSize}px`, fontStyle: 'bold', color: hex(C.accent) })
+        .text(0, 0, '', { fontFamily: FONT, fontSize: `${THEME.size.flickerGlyph}px`, fontStyle: THEME.font.extraBold, color: hex(PALETTE.white) })
         .setOrigin(0.5)
         .setVisible(false),
     );
@@ -111,6 +121,8 @@ export class MatchScene extends Phaser.Scene {
       this.pressLatched = false;
       this.hintLatched = false;
     }
+    this.boardView.setActiveRow(this.state.phase === 'live' ? pointToCell(this.input.activePointer.worldX, this.input.activePointer.worldY).row : null);
+    this.boardView.update(this.time.now);
     this.render();
   }
 
@@ -137,37 +149,8 @@ export class MatchScene extends Phaser.Scene {
 
   // ---- static drawing ----------------------------------------------------
 
-  private drawEditor(): void {
-    const g = this.add.graphics();
-    g.fillStyle(C.gutter, 1);
-    g.fillRect(D.boardX - D.gutterWidth, D.boardY, D.gutterWidth - 12, this.board.rows * D.cellHeight);
-
-    // Fit glyphs to the cell grid: pad each character's advance out to the cell width.
-    const probe = this.add.text(0, 0, 'M'.repeat(10), { fontFamily: FONT, fontSize: `${D.codeFontSize}px` });
-    const spacing = D.cellWidth - probe.width / 10;
-    probe.destroy();
-
-    this.board.lines.forEach((line, row) => {
-      const y = D.boardY + row * D.cellHeight + D.cellHeight / 2;
-      this.add
-        .text(D.boardX - 30, y, String(row + 1), { fontFamily: FONT, fontSize: '26px', color: hex(C.lineNumber) })
-        .setOrigin(1, 0.5);
-      for (const seg of tokenizeLine(line.trimEnd())) {
-        if (!seg.text.trim()) continue;
-        this.add
-          .text(D.boardX + seg.start * D.cellWidth, y, seg.text, {
-            fontFamily: FONT,
-            fontSize: `${D.codeFontSize}px`,
-            color: hex(C.syntax[seg.kind]),
-          })
-          .setLetterSpacing(spacing)
-          .setOrigin(0, 0.5);
-      }
-    });
-  }
-
   private drawHud(): void {
-    const y = D.hudHeight / 2;
+    const y = THEME.hud.height / 2;
     const label = (x: number, text: string, color: number, originX: number) =>
       this.add.text(x, y, text, { fontFamily: FONT, fontSize: '40px', fontStyle: 'bold', color: hex(color) }).setOrigin(originX, 0.5);
 
