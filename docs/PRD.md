@@ -102,6 +102,34 @@ The duel is the core game; Beat the Pro is the headline mode for booth events an
 - Opened with a hidden key combination (Ctrl+Shift+R) so players never land in it.
 - Staff type the ghost's display name, the pro plays one hider round, and the ghost is saved.
 
+**Versus mode (2 players, simultaneous)**
+
+Both players hide and hunt at the same time on two boards side by side, so neither waits for a turn. Added Dec 17 as a second mode next to the duel, which is unchanged.
+
+- **Boards:** the screen splits into two 20-column x 12-line boards of fake code. The left board belongs to Player 1 (sky blue), the right to Player 2 (orange), with a divider between them. Each board is framed in its owner's colour.
+- **Hide and hunt at once:** each player hides an invisible bug on their own board and hunts the opponent's bug on the opponent's board. Bug movement, flicker clues, decoys, strike charge and release, the hint band and the stale pulse work exactly as in the duel, per board.
+- **Crosshair colours:** each crosshair and charge circle is drawn in the hunting player's colour, so spectators can tell who is aiming where.
+- **Round:** one shared timer (20 s). Each player has 5 strikes, 1 hint and 2 decoys.
+  - The first player to hit the opponent's bug wins the round: "BUG FIXED" on the winner's half and a glitching "404" on the loser's board.
+  - The round is a draw ("STALEMATE") if the timer runs out, both players run out of strikes, or both hit on the same tick.
+  - The next round starts by itself after a short pause, or straight away with Enter or Start.
+- **Match:** first to 3 round wins. Draws do not count. The top bar shows each player's round wins, strikes, hint, decoys and input device, with the timer and round number in the centre.
+
+| Player | Gamepad (standard mapping) | Keyboard fallback |
+| --- | --- | --- |
+| Move the bug (repeats while held) | Left stick or D-pad | P1: W A S D. P2: I J K L |
+| Aim | Right stick (smooth) | P1: T F G H. P2: mouse |
+| Charge, then strike | Hold, then release, the right trigger | P1: hold, then release, Space. P2: hold, then release, the left button |
+| Decoy | Right bumper + a left-stick direction | P1: Q + a direction. P2: U + a direction |
+| Hint | Y / Triangle | P1: E. P2: right-click |
+
+- **Gamepads:** one per player, assigned in connection order (the first pad connected is Player 1), with hot-plugging.
+- **Keyboard fallback:** anyone without a pad uses the keyboard fallback, so zero, one or two pads all work, including one pad against keyboard and mouse.
+- **Device icons:** each player's HUD shows an icon for the device they are using, and a legend under their board lists its controls.
+- **Bindings:** every binding lives in `config.ts`.
+- **Starting a mode:** until M3's mode select, a start screen offers 1 for Duel and 2 for Versus; `?mode=versus` or `?mode=duel` skips it.
+- **Code:** in code, Versus is two lanes of the normal round logic stepped on one tick (`core/versus.ts`), and devices reach the game only as abstract actions (`src/input/`).
+
 ## Scoring
 
 Both roles score every round, so a player can lose a round and still win the match on points. Starting values, tuned in playtests:

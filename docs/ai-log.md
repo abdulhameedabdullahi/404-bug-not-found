@@ -50,3 +50,22 @@ Dec 17 – Project moved into JetBrains WebStorm. M1 was built with Claude Code 
 - Banners name the role ("HIDER WINS THE ROUND") until player names exist (M3).
 - The 24×12 board with 68×72 px cells makes code look letter-spaced; that is the grid, not the font.
 - The system cursor is hidden during play (the crosshair replaces it).
+
+## 2026-12-17 — Versus mode (Claude Code)
+
+**Prompt:** add a "Versus" mode next to the duel: two boards side by side, both players hide and hunt at once, gamepads with keyboard fallback, first to 3; core as two lanes of the existing round logic; an input layer of abstract actions.
+
+**What the AI did**
+- Flagged that the prompt assumed decoys and the stale pulse already worked; both were M2 stubs. With the developer's OK it built them first in `src/core` (shared by both modes, so Duel gained Space + direction decoys and the stale pulse).
+- `core/versus.ts`: two `stepRound` lanes on one tick with per-lane seeds from the match RNG, smooth crosshairs, first hit wins, draws (same-tick double hit, timeout, both out of strikes), first to 3.
+- `src/input/`: keyboard, mouse and gamepad devices emit `moveBug`, `aim`, `aimAt`, `chargeStart`, `chargeRelease`, `decoy` and `hint`. A manager assigns pads in connection order with hot-plugging, and the Duel scene moved onto the same layer.
+- Board drawing (`BoardView`, `Effects`) now takes a geometry and colours, so the same code draws the Duel board and both Versus boards. Added a start screen (1 / 2, or `?mode=`), the Versus HUD and banners.
+- Tests went from 43 to 95, including the six areas the prompt asked for.
+- Drove both modes in headless Chrome over the DevTools protocol to check the screens. The first Versus screenshots showed the code text overlapping between lines and the round label touching the board frames, so cell size, font size and spacing were retuned before committing.
+
+**Decisions to review**
+- Two hits on the same tick are a draw rather than favouring either player.
+- A player who runs out of strikes stays in the round: they can still lose to the other player until the timer ends.
+- Rounds advance by themselves after 3.5 s so gamepad-only players never need the keyboard; Enter or Start skips the wait.
+- P2 is orange, not magenta, because magenta is the bug flicker colour.
+- Esc in Duel now returns to the start screen instead of restarting the round.
