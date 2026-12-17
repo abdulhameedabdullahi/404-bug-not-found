@@ -99,6 +99,7 @@ export class MatchScene extends Phaser.Scene {
           aim: pointToCell(p.worldX, p.worldY),
           pressed: p.leftButtonDown() || this.pressLatched,
           hint: this.hintLatched,
+          decoyDir: null,
         },
         this.rules,
       );

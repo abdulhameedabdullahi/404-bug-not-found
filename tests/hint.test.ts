@@ -4,7 +4,7 @@ import { bandContains, hintBandTop } from '../src/core/hint';
 import { activeHint, createRound, makeRoundRules, stepRound, type RoundInput, type RoundState } from '../src/core/round';
 
 const rules = makeRoundRules();
-const idle: RoundInput = { hiderDir: null, aim: { col: 0, row: 0 }, pressed: false, hint: false };
+const idle: RoundInput = { hiderDir: null, decoyDir: null, aim: { col: 0, row: 0 }, pressed: false, hint: false };
 const hint: RoundInput = { ...idle, hint: true };
 
 function run(state: RoundState, inputs: RoundInput[]): RoundState {

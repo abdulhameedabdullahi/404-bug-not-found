@@ -1,6 +1,6 @@
 /**
  * Bug position and movement. Pure logic only: no Phaser imports.
- * Stale-pulse timer arrives in M2.
+ * The stale-pulse timer lives in round.ts (`lastMoveTick`, `isStale`).
  */
 import { inBounds } from './board';
 import type { Cell, Direction } from './types';

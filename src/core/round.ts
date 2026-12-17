@@ -1,11 +1,13 @@
 /**
- * One round: start reveal, timed live phase, strikes, hunter hint, result.
+ * One round: start reveal, timed live phase, decoys, stale pulse, strikes,
+ * hunter hint, result.
  * Pure logic only: no Phaser imports. `stepRound` advances exactly one tick,
  * so the same seed and inputs always produce the same round.
  */
 import { CONFIG, msToTicks, type Config } from '../config';
 import { GLITCH_GLYPHS } from './board';
 import { createBug, IDLE_REPEATER, stepBug, updateRepeater, type BugState, type HoldRepeater } from './bug';
+import { planDecoy, startDecoy, stepDecoy, type DecoyRun } from './decoys';
 import { hintBandTop, type HintRecord } from './hint';
 import { createRng, nextInt, type Rng } from './rng';
 import { chargeRadius, isHit } from './strike';
@@ -26,6 +28,12 @@ export interface RoundRules {
   readonly hintBandLines: number;
   readonly hintTicks: number;
   readonly hintMaxOffset: number;
+  readonly decoysPerRound: number;
+  readonly decoyMinDistance: number;
+  readonly decoyMaxDistance: number;
+  readonly decoySteps: number;
+  readonly decoyStepTicks: number;
+  readonly staleTicks: number;
 }
 
 export function makeRoundRules(cfg: Config = CONFIG): RoundRules {
@@ -44,6 +52,12 @@ export function makeRoundRules(cfg: Config = CONFIG): RoundRules {
     hintBandLines: cfg.hint.bandLines,
     hintTicks: msToTicks(cfg.hint.durationMs),
     hintMaxOffset: cfg.hint.maxOffsetLines,
+    decoysPerRound: cfg.decoy.perRound,
+    decoyMinDistance: cfg.decoy.minDistance,
+    decoyMaxDistance: cfg.decoy.maxDistance,
+    decoySteps: cfg.decoy.steps,
+    decoyStepTicks: msToTicks(cfg.decoy.stepMs),
+    staleTicks: msToTicks(cfg.bug.staleAfterMs),
   };
 }
 
@@ -68,6 +82,11 @@ export interface RoundState {
   readonly phase: RoundPhase;
   readonly bug: BugState;
   readonly repeater: HoldRepeater;
+  /** Tick the bug last moved on (0 until its first step). Drives the stale pulse. */
+  readonly lastMoveTick: number;
+  readonly decoysLeft: number;
+  /** The decoy trail playing now, if any. The real bug cannot move meanwhile. */
+  readonly decoy: DecoyRun | null;
   readonly flickers: readonly Flicker[];
   /** Ticks the button has been held for the current strike, or null when not charging. */
   readonly chargeTicks: number | null;
@@ -83,6 +102,8 @@ export interface RoundState {
 export interface RoundInput {
   /** The direction the hider is holding this tick, if any. */
   readonly hiderDir: Direction | null;
+  /** A decoy launched this tick in this direction (a press, not a hold), or null. */
+  readonly decoyDir: Direction | null;
   /** The cell under the hunter's crosshair. */
   readonly aim: Cell;
   /** Whether the hunter's strike button is held this tick. */
@@ -102,6 +123,9 @@ export function createRound(seed: number, rules: RoundRules): RoundState {
     phase: 'reveal',
     bug: createBug({ col, row }),
     repeater: IDLE_REPEATER,
+    lastMoveTick: 0,
+    decoysLeft: rules.decoysPerRound,
+    decoy: null,
     flickers: [],
     chargeTicks: null,
     strikesLeft: rules.strikesPerRound,
@@ -117,6 +141,12 @@ export function createRound(seed: number, rules: RoundRules): RoundState {
 export function ticksLeft(state: RoundState, rules: RoundRules): number {
   if (state.phase === 'reveal') return rules.liveTicks;
   return Math.max(0, rules.liveTicks - (state.tick - rules.revealTicks));
+}
+
+/** True while the bug has stood still long enough to show the "stale code" pulse. */
+export function isStale(state: RoundState, rules: RoundRules): boolean {
+  if (state.phase !== 'live') return false;
+  return state.tick - Math.max(state.lastMoveTick, rules.revealTicks) >= rules.staleTicks;
 }
 
 /** The hint band on screen this tick, if any. */
@@ -138,16 +168,39 @@ export function stepRound(state: RoundState, input: RoundInput, rules: RoundRule
   }
 
   // Hider: move first, so a strike released on the same tick sees the new cell.
-  let { bug, rng } = state;
+  let { bug, rng, decoy, decoysLeft, lastMoveTick } = state;
   let flickers = state.flickers.filter((f) => f.untilTick > tick);
-  const [dir, repeater] = updateRepeater(state.repeater, input.hiderDir, tick, rules.stepRepeatTicks);
-  if (dir) {
-    const moved = stepBug(bug, dir, rules.cols, rules.rows);
+  let repeater = state.repeater;
+  const flickerAt = (cell: Cell): void => {
+    let g: number;
+    [g, rng] = nextInt(rng, 0, GLITCH_GLYPHS.length - 1);
+    flickers = [...flickers, { cell, glyph: GLITCH_GLYPHS[g] ?? '#', untilTick: tick + rules.flickerTicks }];
+  };
+
+  if (!decoy && input.decoyDir && decoysLeft > 0) {
+    let distance: number;
+    [distance, rng] = nextInt(rng, rules.decoyMinDistance, rules.decoyMaxDistance);
+    const cells = planDecoy(bug.cell, input.decoyDir, distance, rules.decoySteps, rules.cols, rules.rows);
+    if (cells) {
+      decoy = startDecoy(cells, tick);
+      decoysLeft -= 1;
+    }
+  }
+
+  if (decoy) {
+    // The real bug holds still while the fake trail plays; a held key steps again once it ends.
+    repeater = IDLE_REPEATER;
+    let cell: Cell | null;
+    [cell, decoy] = stepDecoy(decoy, tick, rules.decoyStepTicks);
+    if (cell) flickerAt(cell);
+  } else {
+    let dir: Direction | null;
+    [dir, repeater] = updateRepeater(state.repeater, input.hiderDir, tick, rules.stepRepeatTicks);
+    const moved = dir ? stepBug(bug, dir, rules.cols, rules.rows) : null;
     if (moved) {
       bug = moved;
-      let g: number;
-      [g, rng] = nextInt(rng, 0, GLITCH_GLYPHS.length - 1);
-      flickers = [...flickers, { cell: bug.cell, glyph: GLITCH_GLYPHS[g] ?? '#', untilTick: tick + rules.flickerTicks }];
+      lastMoveTick = tick;
+      flickerAt(bug.cell);
     }
   }
 
@@ -184,6 +237,9 @@ export function stepRound(state: RoundState, input: RoundInput, rules: RoundRule
     phase: outcome ? 'over' : 'live',
     bug,
     repeater,
+    lastMoveTick,
+    decoysLeft,
+    decoy: outcome ? null : decoy,
     flickers: outcome ? [] : flickers,
     chargeTicks: outcome ? null : chargeTicks,
     strikesLeft,

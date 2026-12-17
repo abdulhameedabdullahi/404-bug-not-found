@@ -4,7 +4,7 @@ import type { Cell } from '../src/core/types';
 import { CONFIG } from '../src/config';
 
 const rules = makeRoundRules();
-const idle: RoundInput = { hiderDir: null, aim: { col: 0, row: 0 }, pressed: false, hint: false };
+const idle: RoundInput = { hiderDir: null, decoyDir: null, aim: { col: 0, row: 0 }, pressed: false, hint: false };
 
 function run(state: RoundState, inputs: RoundInput[]): RoundState {
   return inputs.reduce((s, i) => stepRound(s, i, rules), state);
@@ -100,7 +100,7 @@ describe('round', () => {
     const dirs = ['up', 'up', 'left', null, 'down', 'right', 'right', null] as const;
     const inputs: RoundInput[] = [];
     for (let i = 0; i < 600; i++) {
-      inputs.push({ hiderDir: dirs[Math.floor(i / 9) % dirs.length] ?? null, aim: { col: i % rules.cols, row: i % rules.rows }, pressed: i % 50 < 20, hint: i === 100 });
+      inputs.push({ hiderDir: dirs[Math.floor(i / 9) % dirs.length] ?? null, aim: { col: i % rules.cols, row: i % rules.rows }, pressed: i % 50 < 20, hint: i === 100, decoyDir: i === 200 ? 'left' : null });
     }
     expect(run(createRound(7, rules), inputs)).toEqual(run(createRound(7, rules), inputs));
   });
