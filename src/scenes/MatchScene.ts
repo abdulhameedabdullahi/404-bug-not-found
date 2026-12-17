@@ -2,6 +2,7 @@ import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { createBoard, type Board } from '../core/board';
 import {
+  activeHint,
   createRound,
   currentRadius,
   makeRoundRules,
@@ -40,6 +41,7 @@ export class MatchScene extends Phaser.Scene {
   // Input
   private heldDirs: Direction[] = [];
   private pressLatched = false;
+  private hintLatched = false;
   private onKeyDown = (e: KeyboardEvent) => this.handleKey(e, true);
   private onKeyUp = (e: KeyboardEvent) => this.handleKey(e, false);
 
@@ -60,6 +62,7 @@ export class MatchScene extends Phaser.Scene {
     this.board = createBoard(CONFIG.board.cols, CONFIG.board.rows);
     this.heldDirs = [];
     this.pressLatched = false;
+    this.hintLatched = false;
     this.accumulator = 0;
 
     this.drawEditor();
@@ -84,6 +87,7 @@ export class MatchScene extends Phaser.Scene {
     this.input.mouse?.disableContextMenu();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (p.leftButtonDown()) this.pressLatched = true;
+      if (p.rightButtonDown()) this.hintLatched = true;
     });
 
     this.state = createRound(Math.floor(Math.random() * 0x7fffffff), this.rules);
@@ -100,10 +104,12 @@ export class MatchScene extends Phaser.Scene {
           hiderDir: this.heldDirs[this.heldDirs.length - 1] ?? null,
           aim: pointToCell(p.worldX, p.worldY),
           pressed: p.leftButtonDown() || this.pressLatched,
+          hint: this.hintLatched,
         },
         this.rules,
       );
       this.pressLatched = false;
+      this.hintLatched = false;
     }
     this.render();
   }
@@ -192,7 +198,15 @@ export class MatchScene extends Phaser.Scene {
     const secs = Math.ceil(ticksLeft(s, this.rules) / CONFIG.sim.ticksPerSecond);
     this.timerText.setText(`00:${String(secs).padStart(2, '0')}`);
     this.timerText.setColor(hex(secs <= 5 && s.phase === 'live' ? C.miss : C.accent));
-    this.strikesText.setText(`HUNTER [MOUSE]  ${'●'.repeat(s.strikesLeft)}${'○'.repeat(this.rules.strikesPerRound - s.strikesLeft)}`);
+    const strikeDots = `${'●'.repeat(s.strikesLeft)}${'○'.repeat(this.rules.strikesPerRound - s.strikesLeft)}`;
+    this.strikesText.setText(`HUNTER [MOUSE]  ${strikeDots}  Hint: ${s.hintsLeft}`);
+
+    // Hint band: full board width, drawn under flickers so glitches stay readable.
+    const hint = activeHint(s);
+    if (hint) {
+      g.fillStyle(C.hintBand, C.hintBandAlpha);
+      g.fillRect(D.boardX, D.boardY + hint.topRow * D.cellHeight, this.board.cols * D.cellWidth, hint.rows * D.cellHeight);
+    }
 
     // Flickers: the character glitches into a symbol.
     this.flickerTexts.forEach((t, i) => {

@@ -15,27 +15,27 @@ export const CONFIG = {
     width: 1920,
     height: 1080,
     /** Board cell size in px. Near-square so strike circles look round. */
-    cellWidth: 34,
-    cellHeight: 36,
+    cellWidth: 68, // was 34 (48x24 board)
+    cellHeight: 72, // was 36
     boardX: 199,
     boardY: 160,
     gutterWidth: 110,
-    codeFontSize: 40,
+    codeFontSize: 80, // was 40
     hudHeight: 130,
     /** Max simulation ticks run per rendered frame, so a stall can't spiral. */
     maxTicksPerFrame: 5,
   },
 
   board: {
-    cols: 48,
-    rows: 24,
+    cols: 24, // was 48
+    rows: 12, // was 24
   },
 
   bug: {
     /** Holding a direction repeats the step this often. */
     stepRepeatMs: 120,
     /** How long a cell glitches after the bug (or a decoy) lands on it. */
-    flickerMs: 150,
+    flickerMs: 300, // was 150
     /** Start-of-round reveal of the bug's cell to both players. */
     startRevealMs: 1000,
     /** Standing still this long triggers the "stale code" pulse. */
@@ -53,17 +53,26 @@ export const CONFIG = {
   },
 
   strike: {
-    perRound: 3,
+    perRound: 5, // was 3
     /** Radii in cells. */
     minRadius: 1,
-    maxRadius: 6,
+    maxRadius: 4, // was 6
     /** Time to charge from min to max radius while the button is held. */
-    chargeMs: 1500,
+    chargeMs: 1000, // was 1500
     cooldownAfterMissMs: 800,
   },
 
+  hint: {
+    /** Hunter right-click: briefly shows a band of lines that contains the bug. */
+    perRound: 1,
+    bandLines: 3,
+    durationMs: 1000,
+    /** The band centre is shifted up to this many lines off the bug (seeded RNG). */
+    maxOffsetLines: 1,
+  },
+
   round: {
-    durationMs: 20_000,
+    durationMs: 12_000, // was 20_000
   },
 
   match: {
@@ -119,7 +128,9 @@ export const CONFIG = {
     hit: 0x3fb950,
     miss: 0xf85149,
     stale: 0xd29922,
-    glitchBackground: 0x0b3a52,
+    hintBand: 0xffd54f,
+    hintBandAlpha: 0.22,
+    glitchBackground: 0x1565c0, // was 0x0b3a52 (brighter for distance viewing)
     syntax: {
       plain: 0xe6edf3,
       keyword: 0xff7b72,

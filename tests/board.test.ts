@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { charAt, clampCell, createBoard, FAKE_CODE, inBounds } from '../src/core/board';
+import { charAt, clampCell, createBoard, FAKE_CODE, FAKE_CODE_SHORT, fakeCodeFor, inBounds } from '../src/core/board';
 import { CONFIG } from '../src/config';
 
 describe('board', () => {
@@ -11,8 +11,20 @@ describe('board', () => {
   });
 
   it('fake code fits the grid', () => {
-    expect(FAKE_CODE.length).toBeLessThanOrEqual(CONFIG.board.rows);
-    for (const line of FAKE_CODE) expect(line.length).toBeLessThanOrEqual(CONFIG.board.cols);
+    const source = fakeCodeFor(CONFIG.board.cols, CONFIG.board.rows);
+    expect(source.length).toBeLessThanOrEqual(CONFIG.board.rows);
+    for (const line of source) expect(line.length).toBeLessThanOrEqual(CONFIG.board.cols);
+  });
+
+  it('picks the largest fake code that fits', () => {
+    expect(fakeCodeFor(48, 24)).toBe(FAKE_CODE);
+    expect(fakeCodeFor(24, 12)).toBe(FAKE_CODE_SHORT);
+    expect(createBoard(48, 24).lines[1]!.trimEnd()).toBe(FAKE_CODE[1]);
+    expect(createBoard(24, 12).lines[1]!.trimEnd()).toBe(FAKE_CODE_SHORT[1]);
+  });
+
+  it('throws when no fake code fits', () => {
+    expect(() => fakeCodeFor(10, 5)).toThrow();
   });
 
   it('rejects lines that are too long', () => {
@@ -21,7 +33,7 @@ describe('board', () => {
 
   it('looks up characters and pads with spaces', () => {
     expect(charAt(board, { col: 0, row: 0 })).toBe('/');
-    expect(charAt(board, { col: 47, row: 0 })).toBe(' ');
+    expect(charAt(board, { col: CONFIG.board.cols - 1, row: 0 })).toBe(' ');
     expect(charAt(board, { col: -1, row: 0 })).toBe(' ');
   });
 

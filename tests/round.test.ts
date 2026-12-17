@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { createRound, makeRoundRules, stepRound, ticksLeft, type RoundInput, type RoundState } from '../src/core/round';
 import type { Cell } from '../src/core/types';
+import { CONFIG } from '../src/config';
 
 const rules = makeRoundRules();
-const idle: RoundInput = { hiderDir: null, aim: { col: 0, row: 0 }, pressed: false };
+const idle: RoundInput = { hiderDir: null, aim: { col: 0, row: 0 }, pressed: false, hint: false };
 
 function run(state: RoundState, inputs: RoundInput[]): RoundState {
   return inputs.reduce((s, i) => stepRound(s, i, rules), state);
@@ -65,9 +66,14 @@ describe('round', () => {
     expect(run(liveAt(far), strike(aim, rules.chargeTicks)).outcome).toBe('hit');
   });
 
-  it('three misses end the round for the hider', () => {
-    const miss = strike({ col: 40, row: 20 }, 0);
-    let s = run(liveAt({ col: 2, row: 2 }), [...miss, ...miss]);
+  it('gives the hunter 5 strikes per round', () => {
+    expect(CONFIG.strike.perRound).toBe(5);
+    expect(createRound(1, rules).strikesLeft).toBe(5);
+  });
+
+  it('five misses end the round for the hider', () => {
+    const miss = strike({ col: 20, row: 10 }, 0);
+    let s = run(liveAt({ col: 2, row: 2 }), [...miss, ...miss, ...miss, ...miss]);
     expect(s.strikesLeft).toBe(1);
     expect(s.outcome).toBeNull();
     s = run(s, miss);
@@ -94,7 +100,7 @@ describe('round', () => {
     const dirs = ['up', 'up', 'left', null, 'down', 'right', 'right', null] as const;
     const inputs: RoundInput[] = [];
     for (let i = 0; i < 600; i++) {
-      inputs.push({ hiderDir: dirs[Math.floor(i / 9) % dirs.length] ?? null, aim: { col: i % 48, row: i % 24 }, pressed: i % 50 < 20 });
+      inputs.push({ hiderDir: dirs[Math.floor(i / 9) % dirs.length] ?? null, aim: { col: i % rules.cols, row: i % rules.rows }, pressed: i % 50 < 20, hint: i === 100 });
     }
     expect(run(createRound(7, rules), inputs)).toEqual(run(createRound(7, rules), inputs));
   });

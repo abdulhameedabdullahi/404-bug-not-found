@@ -32,6 +32,36 @@ export const FAKE_CODE: readonly string[] = [
   '};',
 ];
 
+/** Short original fake code for small boards. 12 lines, each at most 24 chars. */
+export const FAKE_CODE_SHORT: readonly string[] = [
+  '// bot_lite.ts',
+  'let tilt = 0;',
+  '',
+  'function play(t: Team) {',
+  '  if (t.lag) tilt++;',
+  '  return tilt > 9',
+  '    ? "rematch?"',
+  '    : "GG";',
+  '}',
+  '',
+  '// TODO: fix bug',
+  'export { play };',
+];
+
+/** Fake code texts, largest first. */
+export const FAKE_CODE_SOURCES: readonly (readonly string[])[] = [FAKE_CODE, FAKE_CODE_SHORT];
+
+function fits(source: readonly string[], cols: number, rows: number): boolean {
+  return source.length <= rows && source.every((line) => line.length <= cols);
+}
+
+/** The largest fake code text that fits a cols x rows board. Throws if none fits. */
+export function fakeCodeFor(cols: number, rows: number): readonly string[] {
+  const source = FAKE_CODE_SOURCES.find((s) => fits(s, cols, rows));
+  if (!source) throw new Error(`No fake code fits a ${cols}x${rows} board`);
+  return source;
+}
+
 /** Symbols a cell glitches into when the bug (or a decoy) lands on it. */
 export const GLITCH_GLYPHS = '#$%&@?!*<>{}[]~^=+';
 
@@ -42,7 +72,7 @@ export interface Board {
   readonly lines: readonly string[];
 }
 
-export function createBoard(cols: number, rows: number, source: readonly string[] = FAKE_CODE): Board {
+export function createBoard(cols: number, rows: number, source: readonly string[] = fakeCodeFor(cols, rows)): Board {
   const lines: string[] = [];
   for (let r = 0; r < rows; r++) {
     const line = source[r] ?? '';
