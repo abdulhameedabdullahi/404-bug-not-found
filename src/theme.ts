@@ -94,7 +94,8 @@ export const THEME = {
     /** Inset of cell fills so neighbouring cells never touch. */
     cellInset: 2,
     fileTab: {
-      label: 'tournament_bot.ts',
+      /** Used when the code's first line is not a `// name.ts` header. */
+      fallbackLabel: 'tournament_bot.ts',
       height: 30,
       padX: 22,
       topBorder: 3,

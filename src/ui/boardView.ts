@@ -37,8 +37,9 @@ export class BoardView {
       }
     }
     const tab = B.fileTab;
+    const fileName = /^\/\/\s*([\w.-]+\.ts)\b/.exec(board.lines[0] ?? '')?.[1] ?? tab.fallbackLabel;
     const tabText = scene.add
-      .text(gutterLeft + tab.padX, D.boardY - tab.height / 2, tab.label, textStyle(THEME.font.regular, THEME.size.fileTab, PALETTE.uiMuted))
+      .text(gutterLeft + tab.padX, D.boardY - tab.height / 2, fileName, textStyle(THEME.font.regular, THEME.size.fileTab, PALETTE.uiMuted))
       .setOrigin(0, 0.5)
       .setDepth(THEME.depth.code);
     const tabW = tabText.width + tab.padX * 2;

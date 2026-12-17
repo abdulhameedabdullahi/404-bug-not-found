@@ -14,6 +14,7 @@ import {
 import type { Cell, Direction } from '../core/types';
 import { PALETTE, THEME, hex } from '../theme';
 import { BoardView } from '../ui/boardView';
+import { Hud } from '../ui/hud';
 import { cellCenter, cellTopLeft, pointToCell } from '../ui/layout';
 
 const D = CONFIG.display;
@@ -58,8 +59,7 @@ export class MatchScene extends Phaser.Scene {
   // Drawing
   private fx!: Phaser.GameObjects.Graphics;
   private flickerTexts: Phaser.GameObjects.Text[] = [];
-  private timerText!: Phaser.GameObjects.Text;
-  private strikesText!: Phaser.GameObjects.Text;
+  private hud!: Hud;
   private bannerText!: Phaser.GameObjects.Text;
   private hintText!: Phaser.GameObjects.Text;
 
@@ -150,14 +150,7 @@ export class MatchScene extends Phaser.Scene {
   // ---- static drawing ----------------------------------------------------
 
   private drawHud(): void {
-    const y = THEME.hud.height / 2;
-    const label = (x: number, text: string, color: number, originX: number) =>
-      this.add.text(x, y, text, { fontFamily: FONT, fontSize: '40px', fontStyle: 'bold', color: hex(color) }).setOrigin(originX, 0.5);
-
-    label(60, 'HIDER  [W A S D]', C.text, 0);
-    this.timerText = label(D.width / 2, '', C.accent, 0.5).setFontSize(72);
-    this.strikesText = label(D.width - 60, '', C.text, 1);
-
+    this.hud = new Hud(this);
     this.bannerText = this.add
       .text(D.width / 2, D.height / 2, '', { fontFamily: FONT, fontSize: '120px', fontStyle: 'bold', color: '#ffffff' })
       .setOrigin(0.5)
@@ -178,11 +171,15 @@ export class MatchScene extends Phaser.Scene {
     g.clear();
 
     // HUD
-    const secs = Math.ceil(ticksLeft(s, this.rules) / CONFIG.sim.ticksPerSecond);
-    this.timerText.setText(`00:${String(secs).padStart(2, '0')}`);
-    this.timerText.setColor(hex(secs <= 5 && s.phase === 'live' ? C.miss : C.accent));
-    const strikeDots = `${'●'.repeat(s.strikesLeft)}${'○'.repeat(this.rules.strikesPerRound - s.strikesLeft)}`;
-    this.strikesText.setText(`HUNTER [MOUSE]  ${strikeDots}  Hint: ${s.hintsLeft}`);
+    const left = ticksLeft(s, this.rules);
+    this.hud.update({
+      secondsLeft: Math.ceil(left / CONFIG.sim.ticksPerSecond),
+      timeFraction: left / this.rules.liveTicks,
+      live: s.phase === 'live',
+      strikesLeft: s.strikesLeft,
+      strikesTotal: this.rules.strikesPerRound,
+      hintsLeft: s.hintsLeft,
+    });
 
     // Hint band: full board width, drawn under flickers so glitches stay readable.
     const hint = activeHint(s);
