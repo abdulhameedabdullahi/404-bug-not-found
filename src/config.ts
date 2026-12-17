@@ -96,6 +96,8 @@ export const CONFIG = {
     winsToWin: 3,
     /** Crosshair speed at full stick (or key) deflection, in cells per second. */
     aimCellsPerSecond: 16,
+    /** Pause on the round result before the next round starts by itself. */
+    betweenRoundsMs: 3500,
   },
 
   scoring: {
@@ -133,6 +135,72 @@ export const CONFIG = {
     /** Staff combos: Ctrl+Shift+<key>. */
     staffRecordGhost: 'KeyR',
     staffResetLeaderboards: 'KeyL',
+  },
+
+  /** Device bindings for src/input. Keyboard values are KeyboardEvent.code. */
+  controls: {
+    /** Start screen (temporary until M3). */
+    modeSelect: {
+      duel: ['Digit1', 'Numpad1'],
+      versus: ['Digit2', 'Numpad2'],
+    },
+    /** Versus keyboard fallback, used when a player has no gamepad. */
+    versusKeyboard: {
+      p1: {
+        up: 'KeyW',
+        left: 'KeyA',
+        down: 'KeyS',
+        right: 'KeyD',
+        /** Hold with a direction to launch a decoy. */
+        decoy: 'KeyQ',
+        aimUp: 'KeyT',
+        aimLeft: 'KeyF',
+        aimDown: 'KeyG',
+        aimRight: 'KeyH',
+        /** Hold to charge, release to strike. */
+        charge: 'Space',
+        hint: 'KeyE',
+      },
+      /** Player 2 aims, charges and asks for hints with the mouse. */
+      p2: {
+        up: 'KeyI',
+        left: 'KeyJ',
+        down: 'KeyK',
+        right: 'KeyL',
+        decoy: 'KeyU',
+      },
+    },
+    /** MouseEvent.button values. */
+    mouse: {
+      charge: 0,
+      hint: 2,
+    },
+    /** Gamepad API "standard" mapping indices. */
+    gamepad: {
+      moveX: 0,
+      moveY: 1,
+      aimX: 2,
+      aimY: 3,
+      dpadUp: 12,
+      dpadDown: 13,
+      dpadLeft: 14,
+      dpadRight: 15,
+      /** Right trigger: hold to charge, release to strike. */
+      charge: 7,
+      /** Right bumper + a left-stick direction = decoy. */
+      decoy: 5,
+      /** Y / Triangle. */
+      hint: 3,
+      /** Start / Options and A / Cross continue; Back / Share leaves. */
+      confirm: [9, 0],
+      back: [8],
+      /** Left-stick deflection that counts as a direction. */
+      moveDeadzone: 0.5,
+      /** Right-stick deflection ignored around the centre. */
+      aimDeadzone: 0.15,
+      /** Trigger value that counts as held. */
+      chargeThreshold: 0.4,
+    },
   },
 } as const;
 
