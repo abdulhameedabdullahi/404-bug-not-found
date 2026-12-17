@@ -79,6 +79,25 @@ export const CONFIG = {
     suddenDeathRoundsPerPlayer: 1,
   },
 
+  /**
+   * Versus: both players hide and hunt at once on two side-by-side boards.
+   * Anything not listed here (flicker, decoy trail shape, charge, hint band,
+   * stale pulse) uses the same values as the duel above.
+   */
+  versus: {
+    cols: 20,
+    rows: 12,
+    /** One shared round timer for both boards. */
+    roundMs: 20_000,
+    strikesPerRound: 5,
+    hintsPerRound: 1,
+    decoysPerRound: 2,
+    /** First player to this many round wins takes the match. */
+    winsToWin: 3,
+    /** Crosshair speed at full stick (or key) deflection, in cells per second. */
+    aimCellsPerSecond: 16,
+  },
+
   scoring: {
     hunter: {
       hit: 100,

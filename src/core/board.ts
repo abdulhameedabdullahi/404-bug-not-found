@@ -48,8 +48,40 @@ export const FAKE_CODE_SHORT: readonly string[] = [
   'export { play };',
 ];
 
+/** Versus, left board (Player 1). 12 lines, each at most 20 chars. */
+export const FAKE_CODE_LANE_A: readonly string[] = [
+  '// lane_a.ts',
+  'let hp = 3;',
+  '',
+  'function dodge() {',
+  '  if (hp < 1) {',
+  '    return "404";',
+  '  }',
+  '  hp -= 1;',
+  '  return "ok";',
+  '}',
+  '',
+  '// TODO: fix bug',
+];
+
+/** Versus, right board (Player 2). 12 lines, each at most 20 chars. */
+export const FAKE_CODE_LANE_B: readonly string[] = [
+  '// lane_b.ts',
+  'const ping = 999;',
+  '',
+  'function gg() {',
+  '  while (ping) {',
+  '    lag();',
+  '  }',
+  '  return "gg";',
+  '}',
+  '',
+  '// works on my pc',
+  'export { gg };',
+];
+
 /** Fake code texts, largest first. */
-export const FAKE_CODE_SOURCES: readonly (readonly string[])[] = [FAKE_CODE, FAKE_CODE_SHORT];
+export const FAKE_CODE_SOURCES: readonly (readonly string[])[] = [FAKE_CODE, FAKE_CODE_SHORT, FAKE_CODE_LANE_A];
 
 function fits(source: readonly string[], cols: number, rows: number): boolean {
   return source.length <= rows && source.every((line) => line.length <= cols);

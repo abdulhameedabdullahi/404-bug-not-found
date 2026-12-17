@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { charAt, clampCell, createBoard, FAKE_CODE, FAKE_CODE_SHORT, fakeCodeFor, inBounds } from '../src/core/board';
+import { charAt, clampCell, createBoard, FAKE_CODE, FAKE_CODE_LANE_A, FAKE_CODE_LANE_B, FAKE_CODE_SHORT, fakeCodeFor, inBounds } from '../src/core/board';
 import { CONFIG } from '../src/config';
 
 describe('board', () => {
@@ -21,6 +21,15 @@ describe('board', () => {
     expect(fakeCodeFor(24, 12)).toBe(FAKE_CODE_SHORT);
     expect(createBoard(48, 24).lines[1]!.trimEnd()).toBe(FAKE_CODE[1]);
     expect(createBoard(24, 12).lines[1]!.trimEnd()).toBe(FAKE_CODE_SHORT[1]);
+  });
+
+  it('both Versus boards have their own code that fits the Versus grid', () => {
+    const { cols, rows } = CONFIG.versus;
+    for (const source of [FAKE_CODE_LANE_A, FAKE_CODE_LANE_B]) {
+      expect(() => createBoard(cols, rows, source)).not.toThrow();
+    }
+    expect(FAKE_CODE_LANE_A).not.toEqual(FAKE_CODE_LANE_B);
+    expect(fakeCodeFor(cols, rows)).toBe(FAKE_CODE_LANE_A);
   });
 
   it('throws when no fake code fits', () => {
