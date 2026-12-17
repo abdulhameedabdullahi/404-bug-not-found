@@ -5,7 +5,7 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { PALETTE, THEME, hex, textStyle } from '../theme';
-import { drawKeyboard, drawMagnifier, drawMouse } from './icons';
+import { MOUSE_ASPECT, drawKeyboard, drawMagnifier, drawMouse } from './icons';
 
 const H = THEME.hud;
 const W = CONFIG.display.width;
@@ -50,7 +50,7 @@ export class Hud {
     label(x, 'HIDER', PALETTE.hider, 0);
 
     // Right: hint ×n   ● ● ● ● ●   HUNTER [mouse]
-    const mouseW = H.mouseHeight * 0.66;
+    const mouseW = H.mouseHeight * MOUSE_ASPECT;
     x = W - H.edgePad - mouseW / 2;
     drawMouse(g, x, cy, H.mouseHeight, PALETTE.hunter, H.iconLineWidth);
     x -= mouseW / 2 + H.iconGap;

@@ -76,6 +76,7 @@ export const THEME = {
   depth: {
     grid: 0,
     lineHighlight: 1,
+    underCode: 1.5,
     code: 2,
     fx: 5,
     flicker: 6,
@@ -140,6 +141,7 @@ export const THEME = {
     /** Bug start reveal. */
     spawn: {
       blockPulseHz: 4,
+      blockAlphaMin: 0.7,
       ringCount: 2,
       ringsPerReveal: 2,
       ringMinRadius: 0.6,
@@ -156,6 +158,8 @@ export const THEME = {
       pool: 24,
       flashMs: 50,
       flashGrowPx: 6,
+      haloGrowPx: 16,
+      haloAlpha: 0.3,
       jitterPx: 3,
       jitterStepMs: 33,
       splitPx: 4,
@@ -176,6 +180,8 @@ export const THEME = {
       pulseHzMax: 7,
       arcLineWidth: 9,
       arcSegments: 72,
+      /** A sliver of arc shows as soon as the button goes down. */
+      arcMinFraction: 0.02,
     },
     miss: {
       snapScale: 0.85,
@@ -223,6 +229,7 @@ export const THEME = {
       ringRadius: 1.4,
       ringLineWidth: 5,
       ringDashes: 18,
+      ringDuty: 0.5,
     },
   },
 
@@ -252,6 +259,7 @@ export const THEME = {
       stepMs: 70,
       splitMinPx: 4,
       splitMaxPx: 16,
+      splitJitterY: 2,
       jumpChance: 0.15,
       jumpPx: 24,
       boardGlitchMs: 400,

@@ -54,7 +54,7 @@ Projector check (WCAG ratios, computed): every signal colour is at least 5.5:1 o
 |---|---|---|
 | Code board | 400 | 80 (from `config.display.codeFontSize`, which also sets the grid) |
 | Line numbers | 400 | 30 |
-| HUD role labels ("HIDER", "HUNTER") | 700 | 40 |
+| HUD role labels ("HIDER", "HUNTER") | 800 | 40 |
 | HUD timer (inside its ring) | 800 | 64 |
 | HUD small counts (hint ×1) | 700 | 32 |
 | Spawn label ("BUG SPAWNED") | 800 | 34 |
@@ -106,12 +106,12 @@ All durations, sizes and easing live in `theme.fx`. Effects are drawn from core 
 
 1. **Code board.** Syntax colouring extended to function names and punctuation. Dim gutter. A soft current-line band follows the hunter's aimed row. Grid "feel" from tiny dots at cell corners (no lines).
 2. **Bug spawn (1 s reveal).** Magenta cell block with an expanding double ring pinging out twice, and a "BUG SPAWNED" tag above the cell, then fades in the last 200 ms.
-3. **Flicker (the key effect).** For the flicker's lifetime: a solid magenta cell block, the glyph in white ExtraBold, with a cyan and red copy offset 3 px either side (an RGB split), a white flash on the first 50 ms, and ±3 px jitter that steps every 2 ticks. Decoys use exactly the same code path, so they stay indistinguishable.
+3. **Flicker (the key effect).** For the flicker's lifetime: a soft magenta halo one notch larger than the cell, a solid magenta cell block, the glyph in white ExtraBold, with a cyan and red copy offset 3 px either side (an RGB split), a white flash on the first 50 ms, and ±3 px jitter that steps every 2 ticks. Decoys use exactly the same code path, so they stay indistinguishable.
 4. **Strike charge.** Translucent blue disc, outer ring pulsing faster as the charge grows, a thick progress arc running clockwise from 12 o'clock to show charge, and a gapped crosshair. At full charge the arc turns amber and closes.
 5. **Strike miss.** The circle snaps to 85% and fades (90 ms), a small camera shake, then a faint dashed red ring with an ✗ at its centre stays on the board.
 6. **Strike hit.** 80 ms freeze, camera shake, a burst of small code-character particles (`{ } ; 0 1`), the bug's line flashes green, a ✓ on the bug's cell, then the "BUG FIXED" banner.
-7. **Hint.** An amber "search match" band sweeps left to right across its lines in 180 ms (18% fill, brighter top and bottom edges), holds, and fades over the last 250 ms.
-8. **Round-end banners.** A full-width band slides in from the winner's side, the headline punches from 130% to 100%, and it slides out when Enter is pressed.
+7. **Hint.** Drawn behind the code text so letters stay crisp, an amber "search match" band sweeps left to right across its lines in 180 ms (18% fill, brighter top and bottom edges), holds, and fades over the last 250 ms.
+8. **Round-end banners.** A full-width band over the half of the board that does not hold the bug (so the reveal stays visible) slides in from the winner's side, the headline punches from 130% to 100%, and it slides out when Enter is pressed.
    - Hunter wins: green band, "✓ BUG FIXED", subline "HUNTER WINS THE ROUND" in blue with the mouse icon.
    - Hider wins: "404: BUG NOT FOUND" in white on magenta with an RGB split, scanlines over the whole screen, and the board rows slice sideways for 400 ms. Subline "HIDER WINS THE ROUND" with the keyboard icon.
 9. **Idle life.** A thin caret at the end of the last code line breathes (a smooth fade, never a hard blink, so it can't be mistaken for a flicker) at 20% opacity, every 1.2 s.

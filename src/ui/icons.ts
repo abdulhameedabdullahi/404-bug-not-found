@@ -7,6 +7,9 @@ import type Phaser from 'phaser';
 
 type G = Phaser.GameObjects.Graphics;
 
+/** Mouse icon width as a fraction of its height. */
+export const MOUSE_ASPECT = 0.66;
+
 /** Keyboard: rounded body, two rows of keys and a space bar. `w` is the width. */
 export function drawKeyboard(g: G, cx: number, cy: number, w: number, color: number, lineWidth: number): void {
   const h = w * 0.62;
@@ -26,7 +29,7 @@ export function drawKeyboard(g: G, cx: number, cy: number, w: number, color: num
 
 /** Mouse: rounded body with a button split. `h` is the height. */
 export function drawMouse(g: G, cx: number, cy: number, h: number, color: number, lineWidth: number): void {
-  const w = h * 0.66;
+  const w = h * MOUSE_ASPECT;
   const splitY = cy - h * 0.1;
   g.lineStyle(lineWidth, color, 1).strokeRoundedRect(cx - w / 2, cy - h / 2, w, h, w / 2 - 1);
   g.lineBetween(cx, cy - h / 2, cx, splitY);

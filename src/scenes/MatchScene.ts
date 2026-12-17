@@ -1,35 +1,18 @@
 import Phaser from 'phaser';
 import { CONFIG } from '../config';
 import { createBoard, type Board } from '../core/board';
-import {
-  activeHint,
-  createRound,
-  currentRadius,
-  makeRoundRules,
-  stepRound,
-  ticksLeft,
-  type RoundRules,
-  type RoundState,
-} from '../core/round';
-import type { Cell, Direction } from '../core/types';
-import { PALETTE, THEME, hex } from '../theme';
+import { createRound, makeRoundRules, stepRound, ticksLeft, type RoundRules, type RoundState } from '../core/round';
+import type { Direction } from '../core/types';
+import { THEME } from '../theme';
+import { Banner } from '../ui/banner';
 import { BoardView } from '../ui/boardView';
+import { Effects } from '../ui/effects';
 import { Hud } from '../ui/hud';
-import { cellCenter, cellTopLeft, pointToCell } from '../ui/layout';
+import { cellCenter, pointToCell } from '../ui/layout';
 
 const D = CONFIG.display;
-const C = {
-  text: PALETTE.code,
-  accent: PALETTE.accent,
-  hit: PALETTE.success,
-  miss: PALETTE.danger,
-  hintBand: PALETTE.warning,
-  hintBandAlpha: THEME.fx.hint.fillAlpha,
-  glitchBackground: PALETTE.hider,
-};
-const FONT = THEME.font.family;
 const MS_PER_TICK = 1000 / CONFIG.sim.ticksPerSecond;
-const FLICKER_POOL = THEME.fx.flicker.pool;
+const PLAY_AGAIN = 'Press Enter to play again';
 
 const DIR_KEYS: ReadonlyArray<[string, Direction]> = [
   [CONFIG.keys.up, 'up'],
@@ -40,13 +23,13 @@ const DIR_KEYS: ReadonlyArray<[string, Direction]> = [
 
 /**
  * M1 prototype: a single round. Phaser only draws the core state and reads
- * input; all rules run in src/core on a fixed 60 Hz tick.
+ * input; all rules run in src/core on a fixed 60 Hz tick. Visual effects
+ * react to state changes and never feed back into the simulation.
  */
 export class MatchScene extends Phaser.Scene {
   private rules!: RoundRules;
   private board!: Board;
   private state!: RoundState;
-  private boardView!: BoardView;
   private accumulator = 0;
 
   // Input
@@ -56,12 +39,13 @@ export class MatchScene extends Phaser.Scene {
   private onKeyDown = (e: KeyboardEvent) => this.handleKey(e, true);
   private onKeyUp = (e: KeyboardEvent) => this.handleKey(e, false);
 
-  // Drawing
-  private fx!: Phaser.GameObjects.Graphics;
-  private flickerTexts: Phaser.GameObjects.Text[] = [];
+  // Views
+  private boardView!: BoardView;
+  private effects!: Effects;
   private hud!: Hud;
-  private bannerText!: Phaser.GameObjects.Text;
-  private hintText!: Phaser.GameObjects.Text;
+  private banner!: Banner;
+  private seenStrikes = 0;
+  private hitRevealAt = 0;
 
   constructor() {
     super('Match');
@@ -74,16 +58,13 @@ export class MatchScene extends Phaser.Scene {
     this.pressLatched = false;
     this.hintLatched = false;
     this.accumulator = 0;
+    this.seenStrikes = 0;
+    this.hitRevealAt = 0;
 
     this.boardView = new BoardView(this, this.board);
-    this.fx = this.add.graphics();
-    this.flickerTexts = Array.from({ length: FLICKER_POOL }, () =>
-      this.add
-        .text(0, 0, '', { fontFamily: FONT, fontSize: `${THEME.size.flickerGlyph}px`, fontStyle: THEME.font.extraBold, color: hex(PALETTE.white) })
-        .setOrigin(0.5)
-        .setVisible(false),
-    );
-    this.drawHud();
+    this.effects = new Effects(this, this.rules, this.board);
+    this.hud = new Hud(this);
+    this.banner = new Banner(this);
 
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
@@ -94,6 +75,8 @@ export class MatchScene extends Phaser.Scene {
       window.removeEventListener('blur', this.clearHeld);
     });
 
+    // The crosshair replaces the system cursor.
+    this.input.setDefaultCursor('none');
     this.input.mouse?.disableContextMenu();
     this.input.on('pointerdown', (p: Phaser.Input.Pointer) => {
       if (p.leftButtonDown()) this.pressLatched = true;
@@ -103,11 +86,12 @@ export class MatchScene extends Phaser.Scene {
     this.state = createRound(Math.floor(Math.random() * 0x7fffffff), this.rules);
   }
 
-  update(_time: number, delta: number): void {
+  update(time: number, delta: number): void {
     this.accumulator = Math.min(this.accumulator + delta, MS_PER_TICK * D.maxTicksPerFrame);
+    const p = this.input.activePointer;
     while (this.accumulator >= MS_PER_TICK) {
       this.accumulator -= MS_PER_TICK;
-      const p = this.input.activePointer;
+      const prev = this.state;
       this.state = stepRound(
         this.state,
         {
@@ -120,10 +104,48 @@ export class MatchScene extends Phaser.Scene {
       );
       this.pressLatched = false;
       this.hintLatched = false;
+      this.react(prev, this.state, time);
     }
-    this.boardView.setActiveRow(this.state.phase === 'live' ? pointToCell(this.input.activePointer.worldX, this.input.activePointer.worldY).row : null);
-    this.boardView.update(this.time.now);
-    this.render();
+
+    const s = this.state;
+    const aim = pointToCell(p.worldX, p.worldY);
+    const left = ticksLeft(s, this.rules);
+    this.boardView.setActiveRow(s.phase === 'live' ? aim.row : null);
+    this.boardView.update(time);
+    this.effects.draw(s, { time, delta, pointer: { x: p.worldX, y: p.worldY }, aim, hitRevealAt: this.hitRevealAt });
+    this.hud.update({
+      secondsLeft: Math.ceil(left / CONFIG.sim.ticksPerSecond),
+      timeFraction: left / this.rules.liveTicks,
+      live: s.phase === 'live',
+      strikesLeft: s.strikesLeft,
+      strikesTotal: this.rules.strikesPerRound,
+      hintsLeft: s.hintsLeft,
+    });
+    this.banner.update(time);
+  }
+
+  /** Fire one-off effects for what changed this tick. */
+  private react(prev: RoundState, next: RoundState, time: number): void {
+    for (const strike of next.strikes.slice(this.seenStrikes)) {
+      if (!strike.hit) this.effects.missSnap(strike);
+    }
+    this.seenStrikes = next.strikes.length;
+
+    if (prev.phase === 'over' || next.phase !== 'over') return;
+    this.input.setDefaultCursor('default');
+    const bugY = cellCenter(next.bug.cell).y;
+    if (next.outcome === 'hit') {
+      // Freeze frame, then the reveal.
+      const freeze = THEME.fx.hit.freezeMs;
+      this.hitRevealAt = time + freeze;
+      this.time.delayedCall(freeze, () => {
+        this.effects.hitBurst(next.bug.cell, this.time.now);
+        this.banner.show('hunter', PLAY_AGAIN, bugY);
+      });
+    } else {
+      this.boardView.glitch(THEME.banner.glitch.boardGlitchMs);
+      this.banner.show('hider', PLAY_AGAIN, bugY);
+    }
   }
 
   // ---- input -------------------------------------------------------------
@@ -138,124 +160,14 @@ export class MatchScene extends Phaser.Scene {
     }
     if (!down) return;
     if (e.code === CONFIG.keys.decoy) e.preventDefault();
-    if ((e.code === CONFIG.keys.confirm && this.state.phase === 'over') || e.code === CONFIG.keys.back) {
+    if (e.code === CONFIG.keys.back) {
       this.scene.restart();
+    } else if (e.code === CONFIG.keys.confirm && this.state.phase === 'over' && this.banner.visible) {
+      this.banner.hide(() => this.scene.restart());
     }
   }
 
   private clearHeld = (): void => {
     this.heldDirs = [];
   };
-
-  // ---- static drawing ----------------------------------------------------
-
-  private drawHud(): void {
-    this.hud = new Hud(this);
-    this.bannerText = this.add
-      .text(D.width / 2, D.height / 2, '', { fontFamily: FONT, fontSize: '120px', fontStyle: 'bold', color: '#ffffff' })
-      .setOrigin(0.5)
-      .setStroke('#000000', 12)
-      .setDepth(10);
-    this.hintText = this.add
-      .text(D.width / 2, D.height / 2 + 110, '', { fontFamily: FONT, fontSize: '40px', color: '#ffffff' })
-      .setOrigin(0.5)
-      .setStroke('#000000', 8)
-      .setDepth(10);
-  }
-
-  // ---- per-frame drawing -------------------------------------------------
-
-  private render(): void {
-    const s = this.state;
-    const g = this.fx;
-    g.clear();
-
-    // HUD
-    const left = ticksLeft(s, this.rules);
-    this.hud.update({
-      secondsLeft: Math.ceil(left / CONFIG.sim.ticksPerSecond),
-      timeFraction: left / this.rules.liveTicks,
-      live: s.phase === 'live',
-      strikesLeft: s.strikesLeft,
-      strikesTotal: this.rules.strikesPerRound,
-      hintsLeft: s.hintsLeft,
-    });
-
-    // Hint band: full board width, drawn under flickers so glitches stay readable.
-    const hint = activeHint(s);
-    if (hint) {
-      g.fillStyle(C.hintBand, C.hintBandAlpha);
-      g.fillRect(D.boardX, D.boardY + hint.topRow * D.cellHeight, this.board.cols * D.cellWidth, hint.rows * D.cellHeight);
-    }
-
-    // Flickers: the character glitches into a symbol.
-    this.flickerTexts.forEach((t, i) => {
-      const f = s.flickers[s.flickers.length - 1 - i];
-      if (!f) {
-        t.setVisible(false);
-        return;
-      }
-      this.fillCell(f.cell, C.glitchBackground, 1);
-      const { x, y } = cellCenter(f.cell);
-      t.setPosition(x, y).setText(f.glyph).setVisible(true);
-    });
-
-    // Past strikes stay as faint rings so spectators can follow the hunt.
-    for (const st of s.strikes) {
-      this.strokeCircle(st.aim, st.radius, st.hit ? C.hit : C.miss, 0.5, 3);
-    }
-
-    if (s.phase === 'reveal') {
-      const blink = Math.floor(s.tick / 8) % 2 === 0;
-      if (blink) this.fillCell(s.bug.cell, C.accent, 0.9);
-      this.strokeCircle(s.bug.cell, 1.5, C.accent, 1, 4);
-    }
-
-    if (s.phase === 'live') this.drawCrosshair();
-
-    if (s.phase === 'over') {
-      const won = s.outcome === 'hit';
-      this.fillCell(s.bug.cell, won ? C.hit : C.miss, 0.9);
-      this.strokeCircle(s.bug.cell, 1.5, won ? C.hit : C.miss, 1, 5);
-      this.bannerText.setText(won ? 'BUG FIXED ✔' : '404: BUG NOT FOUND').setColor(hex(won ? C.hit : C.miss));
-      this.hintText.setText(won ? 'Hunter wins the round — ENTER to play again' : 'Hider wins the round — ENTER to play again');
-    } else {
-      this.bannerText.setText(s.phase === 'reveal' ? 'BUG SPAWNED' : '');
-      this.bannerText.setColor(hex(C.accent));
-      this.hintText.setText('');
-    }
-  }
-
-  private drawCrosshair(): void {
-    const p = this.input.activePointer;
-    const aim: Cell = pointToCell(p.worldX, p.worldY);
-    const { x, y } = cellCenter(aim);
-    const g = this.fx;
-    g.lineStyle(3, C.accent, 1);
-    g.lineBetween(x - 22, y, x - 8, y);
-    g.lineBetween(x + 8, y, x + 22, y);
-    g.lineBetween(x, y - 22, x, y - 8);
-    g.lineBetween(x, y + 8, x, y + 22);
-
-    const radius = currentRadius(this.state, this.rules);
-    if (radius !== null) {
-      // Pulse while charging so the crowd feels the tension.
-      const pulse = 0.55 + 0.45 * Math.sin(this.state.tick * 0.5);
-      g.fillStyle(C.accent, 0.12 + 0.08 * pulse);
-      g.fillEllipse(x, y, radius * 2 * D.cellWidth, radius * 2 * D.cellHeight);
-      this.strokeCircle(aim, radius, C.accent, 0.6 + 0.4 * pulse, 5);
-    }
-  }
-
-  private fillCell(cell: Cell, color: number, alpha: number): void {
-    const { x, y } = cellTopLeft(cell);
-    this.fx.fillStyle(color, alpha);
-    this.fx.fillRect(x + 1, y + 1, D.cellWidth - 2, D.cellHeight - 2);
-  }
-
-  private strokeCircle(center: Cell, radius: number, color: number, alpha: number, width: number): void {
-    const { x, y } = cellCenter(center);
-    this.fx.lineStyle(width, color, alpha);
-    this.fx.strokeEllipse(x, y, radius * 2 * D.cellWidth, radius * 2 * D.cellHeight);
-  }
 }
