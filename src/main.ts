@@ -3,11 +3,12 @@ import { CONFIG } from './config';
 import { MatchScene } from './scenes/MatchScene';
 import { PALETTE, hex } from './theme';
 import { loadFonts } from './ui/fonts';
+import { cellCenter } from './ui/layout';
 
 document.body.style.background = hex(PALETTE.letterbox);
 
 loadFonts().then(() => {
-  new Phaser.Game({
+  const game = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     width: CONFIG.display.width,
@@ -19,4 +20,6 @@ loadFonts().then(() => {
     },
     scene: [MatchScene],
   });
+  // Dev builds only: lets scripts/screenshots.mjs read game state to stage shots.
+  if (import.meta.env.DEV) Object.assign(window, { __game: game, __cellCenter: cellCenter });
 });
