@@ -34,7 +34,7 @@ Seat the hider on the left at the keyboard and the hunter on the right with the 
 
 ## Status
 
-Scaffold done. Next: milestone M1 (playable prototype).
+M1 prototype built (one round, placeholder visuals). Next: Dec 20 playtest gate, then M2.
 
 ## License
 

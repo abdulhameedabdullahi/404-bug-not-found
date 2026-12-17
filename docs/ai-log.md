@@ -15,3 +15,16 @@ Notable prompts, results and fixes while building with Claude Code. Becomes `AI_
 
 **Notes / what to watch**
 - _Fill in after review._
+
+## 2026-12-17 — M1 prototype
+
+**Prompt:** "ok proceed" (build M1)
+
+**What the AI did**
+- Pure core: `board.ts` (fake tournament-bot code, bounds), `bug.ts` (steps + hold-to-repeat), `strike.ts` (charge radius, hit test), `round.ts` (one `stepRound` per 60 Hz tick: 1 s reveal, 20 s live, strikes, outcome).
+- 31 Vitest tests, including a determinism test (same seed + inputs = same round).
+- One Phaser `MatchScene` that only draws state and reads input, with a fixed-tick accumulator.
+- Scoped out to M2: decoys, stale pulse, strike cooldown, scoring, path replay.
+
+**Notes / what to watch**
+- _Fill in after the playtest._
