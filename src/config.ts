@@ -14,6 +14,16 @@ export const CONFIG = {
   display: {
     width: 1920,
     height: 1080,
+    /** Board cell size in px. Near-square so strike circles look round. */
+    cellWidth: 34,
+    cellHeight: 36,
+    boardX: 199,
+    boardY: 160,
+    gutterWidth: 110,
+    codeFontSize: 40,
+    hudHeight: 130,
+    /** Max simulation ticks run per rendered frame, so a stall can't spiral. */
+    maxTicksPerFrame: 5,
   },
 
   board: {
@@ -109,6 +119,14 @@ export const CONFIG = {
     hit: 0x3fb950,
     miss: 0xf85149,
     stale: 0xd29922,
+    glitchBackground: 0x0b3a52,
+    syntax: {
+      plain: 0xe6edf3,
+      keyword: 0xff7b72,
+      string: 0xa5d6ff,
+      number: 0x79c0ff,
+      comment: 0x8b949e,
+    },
   },
 } as const;
 
