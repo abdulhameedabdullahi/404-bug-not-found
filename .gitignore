@@ -1,0 +1,10 @@
+node_modules/
+dist/
+*.log
+.DS_Store
+.env*
+
+# .idea and .air are committed as JetBrains evidence (see PRD); only skip per-user noise.
+.idea/workspace.xml
+.idea/shelf/
+.idea/usage.statistics.xml
